@@ -127,3 +127,27 @@ Los tests cubren filtros, orden, búsqueda, permisos por rol, edición, 409 por 
 - En `PATCH`, mandar `""` o `null` en `telefono`, `fechaNacimiento` o `puesto` no borra el valor (se toma como "sin cambios").
 - La búsqueda matchea "nombre apellido" en ese orden ("Tomás Rod" sí, "Rodríguez Tomás" no).
 - La baja bloquea por cualquier deuda vencida, aunque el socio esté `EXCEPTUADO`.
+
+## Plan y estado (al 28/11)
+
+- [x] 1. `GET /divisiones`
+- [x] 2. `GET /socios` con búsqueda, división, estado financiero e `incluirBajas`
+- [x] 3. `GET /socios/:id` (staff o el propio jugador)
+- [x] 4. `PATCH /socios/:id` (tesorería, en transacción, 409 por DNI/correo repetido)
+- [x] 5. `PATCH /socios/:id/baja` (409 por baja previa, deuda o préstamo activo)
+- [x] 6. Alta con `POST /auth/register` (sin código nuevo)
+- [x] 7. Tests Supertest en `backend/tests/socios.test.js`
+- [x] 8. Esta especificación
+- [x] 9. Commits, push de `feature/3.3-abm-socios` y PR contra `develop`
+
+### Pendiente
+
+- [ ] Confirmar que el PR quedó creado en GitHub y atender la revisión de Dolores.
+- [ ] Definir si un socio `EXCEPTUADO` con deuda vencida puede darse de baja. Hoy se bloquea; si se permite, hay que cambiar la condición `socio.deuda > 0` en `backend/src/routes/socios.js` y su test.
+
+### Para la próxima tarea
+
+- Para correr los tests, la base tiene que estar levantada: `docker compose up -d` (abrir antes Docker Desktop) y `npm run migrate` en `backend/`.
+- Validaciones de persona: reusar `camposPersona` y `errorDuplicado` de `backend/src/schemas/usuario.js`.
+- Datos de un socio con su estado financiero: reusar `obtenerSocio` / `listarSocios` de `backend/src/services/socios.js` en vez de volver a armar el join con `v_estado_financiero`.
+- Tests: seguir el patrón de `auth.test.js` y `socios.test.js` (un dominio de correo propio por archivo y `limpiar()` antes y después).

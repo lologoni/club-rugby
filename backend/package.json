@@ -13,7 +13,9 @@
     "migrate:rollback": "knex migrate:rollback",
     "migrate:make": "knex migrate:make",
     "seed": "knex seed:run",
-    "seed:make": "knex seed:make"
+    "seed:make": "knex seed:make",
+    "migrar-excel": "node ../scripts/migracion-excel/migrar.js",
+    "migrar-excel:ejemplos": "node ../scripts/migracion-excel/crear-ejemplos.js"
   },
   "engines": {
     "node": ">=20"
@@ -22,6 +24,7 @@
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
+    "exceljs": "^4.4.0",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "knex": "^3.3.0",

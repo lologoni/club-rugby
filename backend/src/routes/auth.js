@@ -3,12 +3,12 @@ const bcrypt = require('bcryptjs');
 const { z } = require('zod');
 const db = require('../db/knex');
 const { HttpError } = require('../middlewares/errorHandler');
-const { validate, opcional } = require('../middlewares/validate');
+const { validate } = require('../middlewares/validate');
 const { CAMPOS_PUBLICOS, firmarToken, requireAuth, requireRole } = require('../middlewares/auth');
+const { email, camposPersona, errorDuplicado } = require('../schemas/usuario');
 
 const router = Router();
 
-const email = z.string().trim().toLowerCase().pipe(z.email('Correo inválido'));
 // bcrypt solo usa los primeros 72 bytes de la contraseña.
 const passwordNueva = z.string().min(8, 'Mínimo 8 caracteres').max(72, 'Máximo 72 caracteres');
 
@@ -19,19 +19,8 @@ const loginSchema = z.object({
 
 const registroSchema = z
   .object({
-    nombre: z.string().trim().min(1, 'Obligatorio').max(80),
-    apellido: z.string().trim().min(1, 'Obligatorio').max(80),
-    // Se aceptan puntos y espacios ("30.123.456") y se guarda sin ellos.
-    dni: z
-      .string()
-      .transform((s) => s.replace(/[.\s]/g, ''))
-      .pipe(z.string().regex(/^[A-Za-z0-9]{6,15}$/, 'DNI o pasaporte inválido')),
-    email,
-    telefono: opcional(z.string().trim().max(40)),
-    fechaNacimiento: opcional(z.iso.date('Fecha inválida (AAAA-MM-DD)')),
+    ...camposPersona,
     rol: z.enum(['TESORERO', 'ANALISTA', 'ENTRENADOR', 'JUGADOR'], 'Rol inválido'),
-    divisionId: opcional(z.coerce.number().int().positive()),
-    puesto: opcional(z.string().trim().max(30)),
   })
   .refine((d) => d.rol !== 'JUGADOR' || d.divisionId, {
     message: 'La división es obligatoria para jugadores',
@@ -105,11 +94,7 @@ router.post(
 
       res.status(201).json({ usuario });
     } catch (err) {
-      if (err.code === '23505' && /dni|email/.test(err.constraint)) {
-        const campo = err.constraint.includes('dni') ? 'DNI' : 'correo';
-        throw new HttpError(409, `Ya existe un usuario con ese ${campo}`);
-      }
-      throw err;
+      throw errorDuplicado(err);
     }
   },
 );

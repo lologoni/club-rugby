@@ -6,7 +6,7 @@ Funciones que expone el módulo de cuenta corriente para el resto del backend. S
 const { obtenerEstadoFinanciero, registrarPago } = require('../services/cuentaCorriente');
 ```
 
-Hasta el domingo 29/11 devuelven datos fijos (ver abajo). Las firmas no cambian cuando pasen a usar la base.
+Leen y escriben en la base. Las firmas son las mismas que se publicaron el 27/11, así que el código que usaba la versión con datos fijos no cambia.
 
 ## `obtenerEstadoFinanciero(socioId)`
 
@@ -67,20 +67,21 @@ Devuelve:
 Comportamiento:
 
 - Corre en una transacción: el pago y el cambio de la cuota a `PAGADA` se guardan juntos o no se guarda nada.
-- Es **idempotente**: si Mercado Pago reenvía la notificación con el mismo `idTransaccionMp` para la misma cuota, no se inserta otro pago y se devuelve el existente con `duplicado: true`. El webhook tiene que responder 200 igual.
+- Es **idempotente** por `idTransaccionMp` + cuota:
+  - Si Mercado Pago reenvía la misma notificación, no se inserta otro pago y se devuelve el existente con `duplicado: true`. El webhook tiene que responder 200 igual.
+  - Mercado Pago avisa cada cambio de un pago con el mismo id. Si llega `PENDIENTE` y después `APROBADO` (o `RECHAZADO`), se actualiza la misma fila.
+  - Un pago ya `APROBADO` no se modifica más: un aviso viejo que llega tarde devuelve `duplicado: true`.
+- La cuota se bloquea durante la transacción, así que dos avisos simultáneos no pueden aprobar dos pagos para la misma cuota (el segundo recibe 409).
 - Un pago `RECHAZADO` o `PENDIENTE` queda registrado en el historial y la cuota sigue `PENDIENTE`.
 - Como el estado del socio se calcula a partir de las cuotas, al aprobarse el pago pasa a "Al día" solo, sin intervención del tesorero (RF-03).
 
 Errores (`HttpError`, los maneja el `errorHandler`):
 
-| Código | Cuándo                                                                       |
-| ------ | ---------------------------------------------------------------------------- |
-| 400    | Monto, método o estado inválidos, o falta `idTransaccionMp` con Mercado Pago |
-| 404    | La cuota no existe                                                           |
-| 409    | La cuota ya tiene otro pago aprobado                                         |
-| 422    | El monto no coincide con el de la cuota                                      |
+| Código | Cuándo                                                                              |
+| ------ | ----------------------------------------------------------------------------------- |
+| 400    | Monto, método, estado o fecha inválidos, o falta `idTransaccionMp` con Mercado Pago |
+| 404    | La cuota no existe                                                                  |
+| 409    | La cuota ya tiene otro pago aprobado                                                |
+| 422    | El monto no coincide con el de la cuota                                             |
 
-## Datos fijos hasta el domingo 29/11
-
-- `obtenerEstadoFinanciero`: los ids múltiplos de 7 son `MOROSO`, los múltiplos de 11 son `EXCEPTUADO` (con una beca) y el resto `AL_DIA`.
-- `registrarPago`: valida los datos y devuelve la respuesta armada, pero no escribe en la base.
+Los endpoints HTTP del módulo (cuotas, historial, excepciones y Dashboard) están en `docs/api-cuenta-corriente.md`.

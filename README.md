@@ -116,10 +116,3 @@ Todas las respuestas de error tienen la forma `{ "error": "mensaje" }` (y `detai
 - **Secretos:** las claves (Mercado Pago, JWT, base de datos) van solo en `.env`, que no se sube al repositorio. Se mantiene actualizado el `.env.example`.
 - **Interfaz:** se usan únicamente los componentes de `frontend/src/components` y los colores definidos en `tailwind.config.js`, siguiendo los wireframes del informe.
 
-## Cronograma
-
-| Sprint | Fechas | Objetivo |
-| --- | --- | --- |
-| 1 | 16/11 – 20/11 | Repositorio, base de datos, autenticación y ABM de socios |
-| 2 | 23/11 – 27/11 | Morosidad, Mercado Pago, módulos Deportivo y Logístico, migración |
-| 3 | 30/11 – 04/12 | Citaciones, pruebas, despliegue y presentación final |

@@ -6,6 +6,7 @@ const { validate, opcional } = require('../middlewares/validate');
 const { requireAuth, requireRole } = require('../middlewares/auth');
 const { camposPersona, errorDuplicado } = require('../schemas/usuario');
 const { listarSocios, obtenerSocio } = require('../services/socios');
+const { resumenJugador } = require('../services/metricas');
 
 const router = Router();
 const STAFF = ['TESORERO', 'ANALISTA', 'ENTRENADOR'];
@@ -41,13 +42,23 @@ router.get('/', requireRole(...STAFF), async (req, res) => {
   res.json({ socios: await listarSocios(filtros.data) });
 });
 
-// El staff ve cualquier socio; un jugador solo su propia ficha.
-router.get('/:id', async (req, res) => {
+// El staff ve cualquier socio; un jugador solo lo suyo.
+function idPropioOStaff(req) {
   const id = idDe(req);
   if (!STAFF.includes(req.usuario.rol) && req.usuario.id !== id) {
     throw new HttpError(403, 'No tenés permiso para esta acción');
   }
-  res.json({ socio: await socioOError(id) });
+  return id;
+}
+
+router.get('/:id', async (req, res) => {
+  res.json({ socio: await socioOError(idPropioOStaff(req)) });
+});
+
+router.get('/:id/metricas', async (req, res) => {
+  const id = idPropioOStaff(req);
+  await socioOError(id);
+  res.json(await resumenJugador(id));
 });
 
 // Cambiar el DNI no cambia la contraseña.
